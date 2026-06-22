@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+backend/venv/
+backend/.pytest_cache/
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Local env files (prevent secret leaks)
+.env
+backend/.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Builds
+.next/
+out/
+build/
+dist/
+
+# Databases & local persistent volumes
+*.db
+*.sqlite
+data/
+postgres_data/
+redis_data/
+qdrant_data/
+n8n_data/
+prometheus_data/
+grafana_data/
+
+# IDE configs
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS files
+.DS_Store
+Thumbs.db

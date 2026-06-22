@@ -1,0 +1,164 @@
+{
+  "name": "Appointment Booking Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "appointment",
+        "options": {}
+      },
+      "id": "2d86d705-7288-43b9-a46c-bf572d4de1e3",
+      "name": "Webhook Ingress",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "phone_num",
+              "value": "={{ $json.body.phone_num }}"
+            },
+            {
+              "name": "customer_name",
+              "value": "={{ $json.body.name }}"
+            },
+            {
+              "name": "booking_time",
+              "value": "={{ $json.body.booking_time }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0b9687e-e17f-4b08-8e6d-97813a30eb6b",
+      "name": "Parse Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        400,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO appointments (phone, name, scheduled_at, status) VALUES ('{{ $json.phone_num }}', '{{ $json.customer_name }}', '{{ $json.booking_time }}', 'confirmed') RETURNING id;"
+      },
+      "id": "bc337854-4740-42cf-9907-bf3136270eb2",
+      "name": "Insert Appointment to DB",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [
+        600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/v1/whatsapp/send",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer production_api_key_placeholder"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "phone",
+              "value": "={{ $node[\"Parse Details\"].json.phone_num }}"
+            },
+            {
+              "name": "message",
+              "value": "Hi {{ $node[\"Parse Details\"].json.customer_name }}, your appointment has been confirmed for {{ $node[\"Parse Details\"].json.booking_time }}!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e0c9687e-e17f-4b08-8e6d-97813a30eb6c",
+      "name": "Send WhatsApp Confirmation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        800,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"success\",\n  \"appointment_id\": \"{{ $node[\"Insert Appointment to DB\"].json.id }}\"\n}"
+      },
+      "id": "bc337854-4740-42cf-9907-bf3136270eb3",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Ingress": {
+      "main": [
+        [
+          {
+            "node": "Parse Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Details": {
+      "main": [
+        [
+          {
+            "node": "Insert Appointment to DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Appointment to DB": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {}
+}

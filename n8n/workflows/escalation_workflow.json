@@ -1,0 +1,118 @@
+{
+  "name": "Human Escalation Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "escalate",
+        "options": {}
+      },
+      "id": "1d86d705-7288-43b9-a46c-bf572d4de1e3",
+      "name": "Webhook Ingress",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "phone_num",
+              "value": "={{ $json.body.phone_num }}"
+            },
+            {
+              "name": "reason",
+              "value": "={{ $json.body.reason }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ $json.body.timestamp }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e0b9687e-e17f-4b08-8e6d-97813a30eb6a",
+      "name": "Extract Metadata",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        470,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@magai.com",
+        "toEmail": "support@magai.com",
+        "subject": "WhatsApp Escalation Request from {{ $json.phone_num }}",
+        "emailType": "text",
+        "message": "Hello Support Team,\n\nA user has requested human escalation.\n\nPhone Number: {{ $json.phone_num }}\nReason: {{ $json.reason }}\nTime: {{ $json.timestamp }}\n\nPlease take over the chat immediately.\n\nBest,\nMAG AI System"
+      },
+      "id": "fc5208b0-a541-4560-b74c-82e7b8ab2ea1",
+      "name": "Email Operator",
+      "type": "n8n-nodes-base.email",
+      "typeVersion": 1,
+      "position": [
+        690,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"success\",\n  \"message\": \"Escalation dispatched to human operators.\"\n}"
+      },
+      "id": "bc337854-4740-42cf-9907-bf3136270eb1",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        910,
+        350
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Ingress": {
+      "main": [
+        [
+          {
+            "node": "Extract Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Metadata": {
+      "main": [
+        [
+          {
+            "node": "Email Operator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Operator": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {}
+}
